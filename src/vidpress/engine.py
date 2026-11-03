@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,11 +55,24 @@ def choose_jobs(count: int, requested: str | int, cpu: int, codec: str) -> int:
     return max(1, min(count, 2 if codec == 'av1' else 3, max(1, cpu // 4)))
 
 
+def _loose_name(name: str) -> str:
+    return re.sub(r'\s', ' ', unicodedata.normalize('NFC', name))
+
+
+def resolve_input(path: Path) -> Path:
+    """Find `path` even if typed with plain spaces where macOS used U+202F, or in another Unicode form."""
+    path = path.expanduser()
+    if path.exists() or not path.parent.is_dir():
+        return path
+    want = _loose_name(path.name)
+    return next((p for p in path.parent.iterdir() if _loose_name(p.name) == want), path)
+
+
 def collect_inputs(paths: list[Path], output: Path, recursive: bool = False) -> list[Path]:
     found: set[Path] = set()
     out = output.resolve()
     for given in paths:
-        path = given.expanduser().resolve()
+        path = resolve_input(given).resolve()
         if path.is_file():
             if path.suffix.lower() in EXTENSIONS and path != out:
                 found.add(path)

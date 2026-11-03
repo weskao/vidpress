@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,7 @@ from .engine import (
     encode_one,
     plan_destination,
     probe_file,
+    resolve_input,
     validate_options,
     write_report,
 )
@@ -152,6 +154,16 @@ def presets() -> None:
     console.print('[dim]CRF: lower = higher quality/larger size. Do not compare CRF between codecs.[/dim]')
 
 
+def clean_path_input(raw: str) -> Path:
+    """Accept pasted/drag-and-dropped paths: '…', "…", or Terminal's backslash-escaped spaces."""
+    s = raw.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in '\'"':
+        s = s[1:-1]
+    elif os.name != 'nt':
+        s = re.sub(r'\\(.)', r'\1', s)
+    return resolve_input(Path(s))
+
+
 def interactive() -> int:
     console.print(Panel.fit('[bold bright_cyan]🎬 VIDPRESS[/bold bright_cyan]\n[dim]Batch Video Compressor  ·  FFmpeg  ·  uv[/dim]', border_style='cyan'))
     while True:
@@ -166,9 +178,9 @@ def interactive() -> int:
             doctor()
             continue
         if choice == '2':
-            path = Path(Prompt.ask('Video path').strip().strip('"')).expanduser()
+            path = clean_path_input(Prompt.ask('Video path'))
             return inspect_files([path])
-        source = Path(Prompt.ask('Video file / folder').strip().strip('"')).expanduser()
+        source = clean_path_input(Prompt.ask('Video file / folder'))
         out = Path(Prompt.ask('Output folder', default='compressed')).expanduser()
         codec = Prompt.ask('Codec (H.265 balanced, AV1 smaller, H.264 compatible)', choices=list(CODECS), default='h265')
         quality = Prompt.ask('Quality', choices=list(PRESETS), default='balanced')

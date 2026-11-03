@@ -12,6 +12,14 @@
 
 ![Batch demo: four sample clips compressed to H.265 in parallel](docs/images/demo.gif)
 
+## Interactive experience
+
+**The only command you need to remember is `vidpress`.** Run it with no arguments and a guided menu asks for input/output, codec, quality and advanced settings, shows the plan for confirmation, then compresses with per-video progress bars and savings. No long flag lists to memorize.
+
+![Interactive mode: menu, advanced options and compression plan](docs/images/interactive.jpeg)
+
+`vidpress interactive` does the same. At the path prompt you can drag a file or folder from Finder/Explorer into the terminal or paste a path: surrounding quotes and Terminal's backslash-escaped spaces are handled. `NO_COLOR=1` is respected and small terminal windows work without clipped art. In non-interactive shells and scripts, use `vidpress compress ...` (see [Main CLI commands](#main-cli-commands)).
+
 ## Supported operating systems
 
 | OS | Status | Installation | Notes |
@@ -148,12 +156,6 @@ vidpress compress input.mov -o out -c h265 --auto-vmaf 95 --jobs 1 -y
 
 The tool executes `ab-av1 crf-search` and parses its structured newline-delimited JSON `crf-search-done` result, then uses the found CRF to encode the complete video with FFmpeg. It requires an FFmpeg build with libvmaf. `--auto-vmaf` cannot be combined with `--target-size` or `--resolution` or `--hdr sdr`; it supports the three software codecs (`h264`, `h265`, `av1`), but not VideoToolbox. Keep an eye on text, HUDs and moving-gameplay footage even when VMAF is high.
 
-## Interactive experience
-
-Run `vidpress` or `vidpress interactive` in an interactive terminal. The Rich UI presents a rounded-panel title, colorful menu, prompts for input/output, codec and quality, an advanced-settings wizard, confirmation before encoding, progress bars per video, time elapsed, per-file results and savings. `NO_COLOR=1` is respected by Rich and a small terminal window still works without clipped, fixed-width art. In a non-interactive shell, always invoke `vidpress compress ...`.
-
-![Interactive mode: menu, advanced options and compression plan](docs/images/interactive.jpeg)
-
 ## All compress options
 
 | Flag | Description |
@@ -193,7 +195,7 @@ Files are first encoded into a unique **hidden temporary file in the output dire
 - **HDR needs care.** `--hdr auto`/`preserve` retain HDR tags and 10-bit pixel format for software x265/AV1; H.264 cannot preserve HDR in this tool. Explicit `--hdr sdr` uses `zscale` + `tonemap`, which needs suitable FFmpeg filters. Check results in a color-managed player. Source color metadata may vary.
 - **Subtitles:** copying subtitles requires Matroska (.mkv); font attachments and all arbitrary streams aren't included automatically. MP4 without `--preserve-subtitles` discards subtitle streams. Other track metadata is copied where supported.
 - **Compatibility:** AV1 playback may not work on older systems. Apple hardware encoding requires support from your Mac/FFmpeg build and targets speed rather than peak compression efficiency.
-- **Paths:** supported `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, `.m4v`, `.mpg`, `.mpeg`, `.ts`. Hidden files skipped for directory traversal. Nested folder structure is preserved; conflicting output filenames are rejected. Input directories under the chosen output directory are excluded from discovery.
+- **Paths:** supported `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, `.m4v`, `.mpg`, `.mpeg`, `.ts`. Hidden files skipped for directory traversal. Nested folder structure is preserved; conflicting output filenames are rejected. Input directories under the chosen output directory are excluded from discovery. A name typed with plain spaces still finds a file whose name uses another whitespace character or Unicode normalization form, e.g. macOS screen recordings with a narrow no-break space before AM/PM.
 - **Media safety:** always test on a few representative clips. Output integrity checks compare duration, but do not prove bit-perfect playback or perceptual quality. The source file is the backup.
 
 ## Development

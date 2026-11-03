@@ -8,6 +8,24 @@ Python + uv + FFmpeg / FFprobe + Rich + 選用 ab-av1
 
 ![批次壓縮示範：4 支範例影片平行轉成 H.265](docs/images/demo.gif)
 
+## 彩色互動介面
+
+**只需要記住一個指令：`vidpress`。** 不加任何參數直接執行，彩色選單會逐步詢問輸入／輸出、編碼格式、畫質與進階設定，顯示壓縮計畫讓你確認後開始，並逐部顯示進度條與節省容量。不用背一長串參數。
+
+![互動介面：選單、進階選項與壓縮計畫](docs/images/interactive.jpeg)
+
+`vidpress interactive` 效果相同。選單項目：
+
+1. **Compress videos**：輸入影片檔／資料夾、輸出資料夾、編碼格式、畫質。
+2. **Inspect video**：查詢影片的解析度、秒數、HDR 與音訊位元率。
+3. **Presets**：查看各壓縮模式的 CRF 數字。
+4. **Doctor**：確認工具是否安裝。
+5. **Exit**：離開。
+
+「Customize advanced options?」選 **Yes** 可以額外調整是否遞迴、最大輸出高度、同時處理幾部影片、音訊與字幕、HDR、目標容量、VMAF（支援 H.264、H.265、AV1）、CRF。
+
+輸入路徑時，可直接把檔案或資料夾從 Finder／檔案總管拖進終端機，或貼上路徑；前後的引號與 Terminal 以反斜線跳脫的空白都會自動處理。採用 Rich 繪製，不需要網頁伺服器，支援 `NO_COLOR=1`（停用顏色）。在非互動的 shell 或腳本中，請改用 `vidpress compress ...`（見 [2. 最快的使用方式](#2-最快的使用方式)）。
+
 ## 支援作業系統
 
 | 作業系統 | 支援狀態 | 安裝方式 | 注意事項 |
@@ -82,29 +100,7 @@ vidpress compress ~/Movies/input.mov -o ~/Movies/out -c hevc-vt -q balanced -y
 
 `-y` 表示不用額外詢問就開始；不加 `-y` 在互動終端會先詢問確認。`-r` 就是 `--recursive`。輸出預設放在 `compressed/`，但建議透過 `-o` 指定其他資料夾。
 
-## 3. 彩色互動介面與操作
-
-直接執行：
-
-```bash
-vidpress
-# 或
-vidpress interactive
-```
-
-會顯示 `VIDPRESS` 彩色標題與編號選單：
-
-1. **Compress videos**：輸入影片檔／資料夾、輸出資料夾、編碼格式、畫質。
-2. **Inspect video**：查詢影片的解析度、秒數、HDR 與音訊位元率。
-3. **Presets**：查看各壓縮模式的 CRF 數字。
-4. **Doctor**：確認工具是否安裝。
-5. **Exit**：離開。
-
-「Customize advanced options?」選 **Yes** 可以額外調整是否遞迴、最大輸出高度、同時處理幾部影片、音訊與字幕、HDR、目標容量、VMAF（支援 H.264、H.265、AV1）、CRF。開始前會顯示整理好的批次計畫，再逐部顯示彩色進度條、時間與結果摘要。採用 Rich 繪製，不需要網頁伺服器。支援 `NO_COLOR=1`（停用顏色）。
-
-![互動介面：選單、進階選項與壓縮計畫](docs/images/interactive.jpeg)
-
-## 4. 畫質／容量預設
+## 3. 畫質／容量預設
 
 | 模式 | H.264 CRF | H.265 CRF | AV1 CRF | 適合需求 |
 |---|---:|---:|---:|---|
@@ -130,7 +126,7 @@ vidpress compress input.mov -o out --resolution 1080 -y
 vidpress compress input.mov -o out --target-size 100 -y
 ```
 
-## 5. 音訊、字幕、HDR
+## 4. 音訊、字幕、HDR
 
 ```bash
 # 直接複製原始音軌，不重新壓縮音訊
@@ -151,7 +147,7 @@ vidpress compress hdr.mov -o out --hdr sdr -c h265 -y
 
 注意：不是所有輸入都帶有正確 HDR 色彩標籤，`--hdr sdr` 不保證能與原始影像的色彩完全一致。請在色彩管理播放器觀看輸出。輸入是 HDR 時，H.264 必須搭配 `--hdr sdr`，不能直接以工具宣稱完整保留 HDR。`--preserve-subtitles` 只保留字幕串流，其他附件（例如字型）不保證保留。
 
-## 6. 用 VMAF 自動搜尋 H.264／H.265／AV1 壓縮品質
+## 5. 用 VMAF 自動搜尋 H.264／H.265／AV1 壓縮品質
 
 這是選用的進階模式，適合大量影片不想人工猜 CRF 的情境。
 
@@ -167,7 +163,7 @@ vidpress compress input.mov -o out -c h265 --auto-vmaf 95 --jobs 1 -y
 
 限制：支援 H.264、H.265、AV1 軟體編碼（不支援 hevc-vt 硬體編碼）、不可同時指定 `--target-size`、`--resolution` 或 `--hdr sdr`。需要裝有 `libvmaf` 的 FFmpeg。可能比一般固定 CRF 編碼花費更多時間。
 
-## 7. 批次、平行運算與安全性
+## 6. 批次、平行運算與安全性
 
 ```bash
 # 自動判斷 CPU／同時轉檔數；預設 AV1 上限 2、其他上限 3
@@ -195,7 +191,7 @@ vidpress compress ./videos -o ./compressed -r --report reports/result.json -y
 - 個別影片失敗會寫入結果；批次會繼續處理其他影片；只要任一影片失敗便回傳非 0 exit code。
 - `--report` 可匯出原始與輸出大小、節省百分比、編碼、狀態、錯誤訊息。
 
-## 8. 所有常用 CLI 參數
+## 7. 所有常用 CLI 參數
 
 | 參數 | 用途 |
 |---|---|
@@ -221,7 +217,7 @@ vidpress compress ./videos -o ./compressed -r --report reports/result.json -y
 | `--install-missing` | 明確授權 macOS Homebrew 自動安裝缺少工具 |
 | `-y / --yes` | 不再詢問是否開始 |
 
-## 9. TDD、CI 與開發
+## 8. TDD、CI 與開發
 
 ```bash
 uv sync --group dev
@@ -235,7 +231,7 @@ make check
 
 > 目前建立環境無法連接 PyPI，因此無法在當前執行環境完成 `uv lock`；第一次在可連網的 Mac 執行 `uv sync` 會建立 `uv.lock`。建議提交該鎖定檔，並在 CI 將 `uv sync` 改為 `uv sync --locked`。此外，本機 Linux 測試不等於實機 macOS／GitHub CI 驗證。
 
-## 10. CI 與 Telegram 失敗通知
+## 9. CI 與 Telegram 失敗通知
 
 本專案 CI 使用 Python 3.10 在 macOS、Windows、Ubuntu 執行 Ruff、Pytest、FFmpeg 整合測試、封裝檢查及安裝後 CLI 驗證。**只有 push 的 CI 失敗才會傳送 Telegram 通知**；CI 成功及 Pull Request 不發送，避免通知過多。
 
@@ -257,11 +253,12 @@ unset TELEGRAM_CHAT_ID
 
 [weskao/vidpress](https://github.com/weskao/vidpress) — 可使用 `uv tool install git+https://github.com/weskao/vidpress.git` 安裝；Private repo 需要 Git 憑證。
 
-## 11. 注意事項
+## 10. 注意事項
 
 1. `--target-size` 是估計值而不是精準大小保證。要精確到幾 MB，未來可改成兩次編碼及迭代測試，會犧牲速度。
 2. AV1 在某些舊裝置上可能無法播放；建議一般情境以 H.265 為預設。
 3. H.265／AV1 的軟體編碼可能非常吃 CPU；Apple VideoToolbox 通常較快，但固定畫質下的容量不一定最好。
 4. 真正的畫質必須實際觀看檢查；單靠 VMAF、CRF 或檔案大小都不能證明影片沒有失真。
 5. 不會將影片上傳雲端；正常編碼由本機 FFmpeg／ab-av1 完成，路徑可能出現在輸出的報告中。
-6. 本專案使用 MIT License；FFmpeg、Rich、uv、ab-av1 各自的授權仍需遵守。
+6. 輸入檔名用一般空白打字也找得到實際使用其他空白字元或不同 Unicode 正規化形式的檔案，例如 macOS 螢幕錄影檔名在 AM/PM 前的窄不換行空白（U+202F），以及中文系統的「螢幕錄影」「录屏」檔名。
+7. 本專案使用 MIT License；FFmpeg、Rich、uv、ab-av1 各自的授權仍需遵守。

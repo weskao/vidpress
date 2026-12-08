@@ -1,8 +1,10 @@
 import shutil
 import subprocess
+from io import StringIO
 
 import pytest
 
+from vidpress.cli import main
 from vidpress.engine import Options, encode_one
 
 
@@ -26,8 +28,6 @@ def test_unicode_paths_and_end_to_end_encoding(tmp_path):
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='needs FFmpeg')
 def test_cli_parallel_compression_smoke(tmp_path):
-    from vidpress.cli import main
-
     inputs = tmp_path/'source'
     inputs.mkdir()
     for index in range(2):
@@ -41,3 +41,28 @@ def test_cli_parallel_compression_smoke(tmp_path):
     assert result == 0
     assert report.is_file()
     assert len(list((tmp_path/'compressed').rglob('*.mp4'))) == 2
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='needs FFmpeg')
+@pytest.mark.parametrize('choice', ['1', '2'], ids=['compress', 'inspect'])
+def test_interactive_accepts_quoted_paths(tmp_path, monkeypatch, capsys, choice):
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / 'Sample recording 6.03.01\u202fPM.mov'
+    output = tmp_path / "Editor's output"
+    subprocess.run([
+        'ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+        '-i', 'testsrc2=size=128x96:rate=8', '-t', '1', '-c:v', 'mpeg4', '-q:v', '2',
+        str(source),
+    ], check=True)
+    answers = f"{choice}\n'{source}'\n"
+    if choice == '1':
+        answers += f'"{output}"\nh264\nsmall\nn\ny\n'
+    stdin = StringIO(answers)
+    monkeypatch.setattr(stdin, 'isatty', lambda: True)
+    monkeypatch.setattr('sys.stdin', stdin)
+
+    assert main([]) == 0
+    if choice == '1':
+        assert (output / 'Sample recording 6.03.01\u202fPM.mp4').is_file()
+    else:
+        assert '128' in capsys.readouterr().out

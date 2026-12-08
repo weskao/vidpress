@@ -154,14 +154,15 @@ def presets() -> None:
     console.print('[dim]CRF: lower = higher quality/larger size. Do not compare CRF between codecs.[/dim]')
 
 
-def clean_path_input(raw: str) -> Path:
+def clean_path_input(raw: str, *, match_existing: bool = True) -> Path:
     """Accept pasted/drag-and-dropped paths: '…', "…", or Terminal's backslash-escaped spaces."""
     s = raw.strip()
     if len(s) >= 2 and s[0] == s[-1] and s[0] in '\'"':
         s = s[1:-1]
     elif os.name != 'nt':
         s = re.sub(r'\\(.)', r'\1', s)
-    return resolve_input(Path(s))
+    path = Path(s)
+    return resolve_input(path) if match_existing else path.expanduser()
 
 
 def interactive() -> int:
@@ -181,7 +182,7 @@ def interactive() -> int:
             path = clean_path_input(Prompt.ask('Video path'))
             return inspect_files([path])
         source = clean_path_input(Prompt.ask('Video file / folder'))
-        out = Path(Prompt.ask('Output folder', default='compressed')).expanduser()
+        out = clean_path_input(Prompt.ask('Output folder', default='compressed'), match_existing=False)
         codec = Prompt.ask('Codec (H.265 balanced, AV1 smaller, H.264 compatible)', choices=list(CODECS), default='h265')
         quality = Prompt.ask('Quality', choices=list(PRESETS), default='balanced')
         custom = Confirm.ask('Customize advanced options?', default=False)
